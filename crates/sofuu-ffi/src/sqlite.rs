@@ -231,13 +231,13 @@ impl SqliteDb {
         let raw_path = path.to_string_lossy();
         let mut uri = String::with_capacity(raw_path.len() + 32);
         uri.push_str("file:");
-        for b in raw_path.as_bytes() {
-            match b {
-                b'%' => uri.push_str("%25"),
-                b'?' => uri.push_str("%3F"),
-                b'#' => uri.push_str("%23"),
-                b' ' => uri.push_str("%20"),
-                _ => uri.push(*b as char),
+        for ch in raw_path.chars() {
+            match ch {
+                '%' => uri.push_str("%25"),
+                '?' => uri.push_str("%3F"),
+                '#' => uri.push_str("%23"),
+                ' ' => uri.push_str("%20"),
+                _ => uri.push(ch),
             }
         }
         uri.push_str("?mode=ro&immutable=1");

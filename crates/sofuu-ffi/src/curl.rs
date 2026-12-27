@@ -122,7 +122,6 @@ pub struct CurlSlist {
 #[derive(Clone, Copy)]
 pub struct CurlMsg {
     pub msg: c_int,
-    _pad: [u8; 4],
     pub easy_handle: *mut Curl,
     pub result: c_int,
 }
