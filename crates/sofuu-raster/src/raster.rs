@@ -85,7 +85,7 @@ pub fn rasterize_into(
     for cmd in &dl.cmds {
         any = true;
         let a = cmd.start as usize;
-        let b = (cmd.start + cmd.count) as usize;
+        let b = cmd.start.saturating_add(cmd.count) as usize;
         match cmd.kind {
             DRAW_KIND_QUAD => {
                 for q in dl.quads.get(a..b).unwrap_or(&[]) {

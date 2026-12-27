@@ -820,10 +820,13 @@ pub unsafe extern "C" fn sofuu_ui_set_image_rgba(
         let Ok(src) = CStr::from_ptr(src).to_str() else {
             return ERR_INVALID_ARG;
         };
-        let expected = (width as usize)
-            .saturating_mul(height as usize)
-            .saturating_mul(4);
-        if width == 0 || height == 0 || expected == 0 || pixel_len < expected {
+        let Some(expected) = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|n| n.checked_mul(4))
+        else {
+            return ERR_INVALID_ARG;
+        };
+        if width == 0 || height == 0 || pixel_len < expected {
             return ERR_INVALID_ARG;
         }
         let rgba = slice::from_raw_parts(pixels, expected).to_vec();

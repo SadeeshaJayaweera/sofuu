@@ -851,12 +851,21 @@ pub unsafe extern "C" fn sofuu_gpu_offscreen_render(
     if handle.is_null() || uniforms.is_null() || out_rgba.is_null() {
         return -1;
     }
+    let Some(expected_len) = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(4))
+    else {
+        return -2;
+    };
+    if out_len != expected_len {
+        return -2;
+    }
     let renderer = &mut *(handle as *mut OffscreenRenderer);
     let uniforms = &*uniforms;
-    // Rebuild a DrawList view without copying: the arrays are `repr(C)` and
-    // owned by the caller for the duration of this call.
+    // Copy the `repr(C)` caller-owned arrays into a DrawList for rendering.
+    // Returns an empty slice on null, zero count, or unaligned pointer.
     unsafe fn slice_or_empty<'a, T>(ptr: *const std::ffi::c_void, count: u32) -> &'a [T] {
-        if count == 0 || ptr.is_null() {
+        if count == 0 || ptr.is_null() || ptr.align_offset(std::mem::align_of::<T>()) != 0 {
             &[]
         } else {
             std::slice::from_raw_parts(ptr as *const T, count as usize)
