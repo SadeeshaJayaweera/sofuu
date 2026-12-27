@@ -669,7 +669,7 @@
       if (!this.onSkip) return;
       try {
         var r = this.onSkip({ reason: reason, triggerId: this.id, payload: payload }, ctx);
-        if (r && typeof r.catch === 'function') r.catch(function () {});
+        if (r && typeof r.catch === 'function') r.catch(function () { /* diagnostic hook; caller handles policy */ });
       } catch (e) { /* a skip hook is diagnostic only. */ }
     }
 
@@ -693,7 +693,7 @@
       if (this.onError) {
         try {
           var r = this.onError(err, ctx);
-          if (r && typeof r.catch === 'function') r.catch(function () {});
+          if (r && typeof r.catch === 'function') r.catch(function () { /* diagnostic hook; caller handles policy */ });
         } catch (e) { /* the error hook is diagnostic; backoff is the policy. */ }
       }
     }

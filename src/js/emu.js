@@ -202,7 +202,7 @@
     if (typeof sofuu.spawn !== 'function') {
       this._spawnError = new Error('sofuu.emu: sofuu.spawn is unavailable in this runtime');
       this.ready = Promise.reject(this._spawnError);
-      this.ready.catch(function () {});
+      this.ready.catch(function () { /* surfaced when callers await this.ready */ });
       return;
     }
     var args = ['ui', 'emu', this.app];
@@ -223,7 +223,7 @@
     if (!this.process) {
       this._spawnError = this._spawnError || new Error('sofuu.emu: failed to start the emulator');
       this.ready = Promise.reject(this._spawnError);
-      this.ready.catch(function () {});
+      this.ready.catch(function () { /* surfaced when callers await this.ready */ });
       return;
     }
     /* The control server starts after the app mounts, so the first state
@@ -231,7 +231,7 @@
     this.ready = this._rawRequest({ cmd: 'state' }, 20000).then(function () {
       return self;
     });
-    this.ready.catch(function () {});
+    this.ready.catch(function () { /* surfaced when callers await this.ready */ });
   };
 
   Session.prototype._write = function (line) {

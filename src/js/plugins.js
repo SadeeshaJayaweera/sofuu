@@ -3757,13 +3757,13 @@
         starts.push(cwdOf());
         var av = (typeof process !== 'undefined' && process.argv && process.argv[0]) ? String(process.argv[0]) : '';
         starts.push(av ? pathDir(av) : '');
-      } catch (eArgv) {}
+      } catch (eArgv) { /* process.argv may be unavailable in embedded hosts */ }
       var limits = [1, 8, 5];
       for (var k = 0; k < starts.length; k++) {
         var d = String(starts[k] || '').replace(/\\/g, '/').replace(/\/+$/, '');
         for (var i = 0; i < limits[k] && d; i++) {
           for (var r = 0; r < rels.length; r++) {
-            try { if (await sofuu.fs.exists(d + rels[r])) return d + rels[r]; } catch (eEx) {}
+            try { if (await sofuu.fs.exists(d + rels[r])) return d + rels[r]; } catch (eEx) { /* skip unreadable probe candidate */ }
           }
           var up = pathDir(d);
           if (!up || up === d) break;
@@ -3785,7 +3785,7 @@
           var probe = pd;
           for (var upN = 0; upN < 4 && probe; upN++) {
             for (var r2 = 0; r2 < rels.length; r2++) {
-              try { if (await sofuu.fs.exists(probe + rels[r2])) return probe + rels[r2]; } catch (eEx2) {}
+              try { if (await sofuu.fs.exists(probe + rels[r2])) return probe + rels[r2]; } catch (eEx2) { /* skip unreadable probe candidate */ }
             }
             var pup = pathDir(probe);
             if (!pup || pup === probe) break;
@@ -3812,7 +3812,7 @@
         var ld = (results.local && results.local.loaded || []).concat(results.global && results.global.loaded || []);
         results.builtin = [{ name: '@builtin/collab', path: bp, installed: ld.some(function (x) { return x.file === 'collab.ts'; }) }];
       }
-    } catch (e4) {}
+    } catch (e4) { /* optional builtin plugin discovery never breaks listing */ }
     return results;
   };
 

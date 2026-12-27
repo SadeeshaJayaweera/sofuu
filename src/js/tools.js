@@ -2532,7 +2532,7 @@
         else reply.result = result === undefined ? null : result;
         try {
           var pr = postReply(reply);
-          if (pr && typeof pr.catch === 'function') pr.catch(function () {});
+          if (pr && typeof pr.catch === 'function') pr.catch(function () { /* the transport is gone; nothing to reply to */ });
         } catch (eR) { /* the transport is gone; nothing to reply to */ }
       }
       function respond(id, result) {
@@ -3268,9 +3268,9 @@
           Promise.resolve(mcpFetch(url, { method: 'GET', headers: gh })).then(function (getRes) {
             if (!getRes || getRes.status !== 200) return;
             var gct = '';
-            try { gct = String((getRes.headers && getRes.headers.get && getRes.headers.get('content-type')) || ''); } catch (eG) {}
+            try { gct = String((getRes.headers && getRes.headers.get && getRes.headers.get('content-type')) || ''); } catch (eG) { /* optional header lookup; treat as non-SSE */ }
             if (gct.indexOf('text/event-stream') < 0) return;
-            return readSseStream(getRes).catch(function () {});
+            return readSseStream(getRes).catch(function () { /* the optional GET stream failing never breaks the session */ });
           }, function () {});
         } catch (eGet) { /* the optional GET stream failing never breaks the session */ }
         return client;
