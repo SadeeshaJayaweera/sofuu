@@ -150,7 +150,13 @@ impl Region {
     /// Make one page inaccessible (Kaze/WASM/sandbox bounds).
     pub fn guard_page(&self, offset: usize) -> Result<(), AllocError> {
         let page = page_size();
-        if !offset.is_multiple_of(page) || offset + page > self.len {
+        let Some(end) = offset.checked_add(page) else {
+            return Err(AllocError::InvalidLayout {
+                size: offset,
+                align: page,
+            });
+        };
+        if !offset.is_multiple_of(page) || end > self.len {
             return Err(AllocError::InvalidLayout {
                 size: offset,
                 align: page,
@@ -170,6 +176,10 @@ impl Region {
 
     /// Give up ownership: the caller must eventually call `from_raw` with the
     /// same pointer and length and drop the result.
+    ///
+    /// Note: only safe to round-trip regions whose `base == ptr` and
+    /// `alloc_len == len` (page-aligned reservations without extra alignment
+    /// padding). Over-aligned reservations must be released with `release()`.
     pub fn into_raw(self) -> (*mut u8, usize) {
         let ptr = self.ptr.as_ptr();
         let len = self.len;
@@ -203,9 +213,15 @@ impl Region {
 
     fn subrange(&self, offset: usize, len: usize) -> Result<(*mut u8, usize), AllocError> {
         let page = page_size();
-        if !offset.is_multiple_of(page) || len == 0 || offset + len > self.len {
+        let Some(end) = offset.checked_add(len) else {
             return Err(AllocError::InvalidLayout {
-                size: offset + len,
+                size: offset.saturating_add(len),
+                align: page,
+            });
+        };
+        if !offset.is_multiple_of(page) || len == 0 || end > self.len {
+            return Err(AllocError::InvalidLayout {
+                size: end,
                 align: page,
             });
         }

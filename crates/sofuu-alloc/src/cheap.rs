@@ -164,7 +164,7 @@ pub unsafe fn usable(ptr: *mut u8) -> usize {
     let h = header(ptr);
     // SAFETY: `ptr` is 16-aligned and 16 bytes past an allocated header.
     let (magic, usable, cap) = unsafe { ((*h).magic, (*h).usable as usize, (*h).cap as usize) };
-    if magic != MAGIC || cap < HEADER_SIZE || usable > cap {
+    if magic != MAGIC || cap < HEADER_SIZE || usable > cap - HEADER_SIZE {
         return 0;
     }
     usable
@@ -181,7 +181,7 @@ pub unsafe fn set_usable(ptr: *mut u8, usable_bytes: usize) {
     let h = header(ptr);
     // SAFETY: same contract as `usable`.
     let (magic, cap) = unsafe { ((*h).magic, (*h).cap as usize) };
-    if magic == MAGIC && cap >= HEADER_SIZE && usable_bytes <= cap {
+    if magic == MAGIC && cap >= HEADER_SIZE && usable_bytes <= cap - HEADER_SIZE {
         // SAFETY: `h` points at a live block header.
         unsafe { (*h).usable = usable_bytes as u32 };
     }
