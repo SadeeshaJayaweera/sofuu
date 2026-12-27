@@ -202,24 +202,25 @@ pub fn handle_ws(mut stream: TcpStream, req: &Request, hub: Arc<HmrHub>) {
         Err(_) => return,
     };
     let id = hub.add_ws(writer);
-    // Greet with a hello so the client knows the socket is live.
+    // Greet only the connecting client so existing tabs are not re-notified.
     let hello =
         serde_json::json!({"type":"connected","version":hub.version.load(Ordering::SeqCst)})
             .to_string();
-    hub.broadcast(&hello);
+    if write_ws_text(&mut stream, &hello).is_err() {
+        hub.remove(id);
+        return;
+    }
     loop {
         match read_ws_frame(&mut stream) {
             Ok(WsInbound::Close) => break,
             Ok(WsInbound::Ping(p)) => {
-                // pong frames carry the same application data
-                let mut out = Vec::new();
-                out.push(0x80 | 0xA);
-                if p.len() < 126 {
-                    out.push(p.len() as u8);
-                } else {
-                    out.push(126);
-                    out.extend_from_slice(&(p.len() as u16).to_be_bytes());
+                // RFC 6455 limits control frame payloads to 125 bytes.
+                if p.len() > 125 {
+                    break;
                 }
+                let mut out = Vec::with_capacity(2 + p.len());
+                out.push(0x80 | 0xA);
+                out.push(p.len() as u8);
                 out.extend_from_slice(&p);
                 let _ = stream.write_all(&out).and_then(|_| stream.flush());
             }
